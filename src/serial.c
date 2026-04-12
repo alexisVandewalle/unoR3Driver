@@ -1,11 +1,13 @@
 #include <avr/io.h>
-#define F_CPU 16000000UL
 #include <util/delay.h>
-#define F_OSC 16e6f
+#define F_OSC ((float)F_CPU)
 #include <math.h>
 #include "serial.h"
+#include <avr/interrupt.h>
 
-void initUART(int baudRate){
+void initUART(uint32_t baudRate){
+    // disable interrupt
+    cli();
     // setting uart as asynchronous
     UCSR0C |= 0 << UMSEL00;
     UCSR0C &= ~_BV(UCPOL0);
@@ -23,6 +25,9 @@ void initUART(int baudRate){
     UCSR0C &= (~_BV(UPM00)) & (~_BV(UPM01));
     // enable receiver or transmitter
     UCSR0B |= _BV(TXEN0);
+    UCSR0B |= _BV(RXEN0);
+    // enable interrupt
+    sei();
 }
 
 void transmitUART(unsigned char data){
@@ -31,10 +36,36 @@ void transmitUART(unsigned char data){
     UDR0 = data;
 }
 
+unsigned char receiveUARTBlocking(){
+    // wait for a data to be received
+    while(!(UCSR0A & _BV(RXC0)));
+    unsigned char data = UDR0;
+    return data;
+}
+
 void transmitUARTStr(char string[]){
     int i=0; 
     while(string[i]!='\0'){
         transmitUART(string[i]); 
         i++;
     }
+}
+
+unsigned char receiveUARTNonBlocking(){
+    unsigned char data = UDR0;
+    return data;
+}
+
+void setUARTRxInterrupt(uint8_t val){
+    cli();
+    UCSR0B &= ~_BV(RXCIE0);
+    UCSR0B |= val<<RXCIE0;
+    sei();
+}
+
+void setUARTTxInterrupt(uint8_t val){
+    cli();
+    UCSR0B &= ~_BV(TXCIE0);
+    UCSR0B |= val<<TXCIE0;
+    sei();
 }
