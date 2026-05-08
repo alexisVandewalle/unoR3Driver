@@ -24,15 +24,27 @@ $(BUILD_DIR)/%.o: $(SRC_DIR)/%.c
 $(BUILD_DIR)/%.o: $(TEST_DIR)/%.c
 	$(CC) -o $@ -c $< $(CFLAGS)
 
+libserial: $(BUILD_DIR)/serial.o
+	avr-ar rcs $(BUILD_DIR)/$@.a $<
+
+liblcd: $(BUILD_DIR)/lcd.o
+	avr-ar rcs $(BUILD_DIR)/$@.a $<
+
+libadc: $(BUILD_DIR)/adc.o
+	avr-ar rcs $(BUILD_DIR)/$@.a $<
+
+libdht11: $(BUILD_DIR)/dht11.o
+	avr-ar rcs $(BUILD_DIR)/$@.a $<
+
 %.elf: $(OBJS) $(BUILD_DIR)/%.o
 	$(CC) $(CFLAGS) -o $(BUILD_DIR)/$@ $^
 
 %.hex: %.elf 
 	$(OBJCOPY) -j .text -j .data -O ihex $(BUILD_DIR)/$< $(BUILD_DIR)/$@
 
-all: $(TESTS_HEX)
+all: $(TESTS_HEX) libserial liblcd libadc libdht11
 	rm $(BUILD_DIR)/*.elf $(BUILD_DIR)/*.o
-	echo "build targets done"	
+	echo "build targets done"
 
 .PHONY: clean mrproper
 
